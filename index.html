@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SmartStudy Assistant (SSA) · UML Structural Diagram Visualizer</title>
+    <style>
+        :root {
+            --bg-main: #0b1120; --bg-surface: #111827; --bg-card: #1e293b;
+            --bg-card-hover: #263349; --border: #334155; --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8; --accent: #38bdf8; --accent-soft: rgba(56, 189, 248, 0.14);
+            --indigo: #818cf8; --emerald: #34d399; --emerald-soft: rgba(52, 211, 153, 0.14);
+            --amber: #fbbf24; --rose: #fb7185; --rose-soft: rgba(251, 113, 133, 0.15);
+            --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            --font-mono: 'Fira Code', 'JetBrains Mono', Consolas, monospace;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { background-color: var(--bg-main); color: var(--text-primary); font-family: var(--font-sans); line-height: 1.6; min-height: 100vh; }
+        header { background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%); border-bottom: 1px solid var(--border); padding: 2rem 1.5rem 1.5rem; }
+        .container { max-width: 1240px; margin: 0 auto; }
+        .course-tag { display: inline-block; font-family: var(--font-mono); font-size: 0.78rem; color: var(--accent); background: var(--accent-soft); border: 1px solid rgba(56, 189, 248, 0.3); padding: 0.25rem 0.75rem; border-radius: 999px; margin-bottom: 0.75rem; }
+        header h1 { font-size: clamp(1.7rem, 3vw, 2.35rem); font-weight: 800; color: #ffffff; }
+        header p { color: var(--text-secondary); font-size: 1rem; margin-top: 0.35rem; }
+        .main-nav { display: flex; gap: 0.75rem; margin-top: 1.5rem; flex-wrap: wrap; }
+        .main-tab-btn { background: rgba(30, 41, 59, 0.8); color: var(--text-secondary); border: 1px solid var(--border); padding: 0.65rem 1.35rem; border-radius: 10px; font-size: 0.95rem; font-weight: 600; cursor: pointer; transition: all 0.2s ease; }
+        .main-tab-btn:hover { background: var(--bg-card-hover); color: var(--text-primary); }
+        .main-tab-btn.active { background: var(--accent); color: #0b1120; border-color: var(--accent); box-shadow: 0 4px 18px rgba(56, 189, 248, 0.3); }
+        main { padding: 2rem 1.5rem 4rem; }
+        .diagram-section { display: none; animation: fadeIn 0.25s ease; }
+        .diagram-section.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+        .topic-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 14px; padding: 1.5rem; margin-bottom: 1.5rem; }
+        .topic-card h2 { font-size: 1.5rem; color: #fff; margin-bottom: 0.35rem; }
+        .topic-card p { color: var(--text-secondary); margin-bottom: 1rem; }
+        .badges { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+        .badge { font-family: var(--font-mono); font-size: 0.78rem; background: var(--bg-card); border: 1px solid var(--border); color: var(--text-primary); padding: 0.3rem 0.75rem; border-radius: 8px; }
+        .badge span { color: var(--accent); font-weight: 600; }
+        .sub-tabs { display: flex; gap: 0.5rem; border-bottom: 1px solid var(--border); padding-bottom: 0.75rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+        .sub-tab-btn { background: transparent; color: var(--text-secondary); border: 1px solid transparent; padding: 0.55rem 1.1rem; border-radius: 8px; font-size: 0.92rem; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+        .sub-tab-btn:hover { background: var(--bg-card); color: var(--text-primary); }
+        .sub-tab-btn.active { background: var(--accent-soft); color: var(--accent); border-color: rgba(56, 189, 248, 0.35); }
+        .sub-panel { display: none; }
+        .sub-panel.active { display: block; animation: fadeIn 0.2s ease; }
+        .accordion { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 1rem; overflow: hidden; }
+        .accordion-header { width: 100%; background: var(--bg-card); color: var(--text-primary); border: none; padding: 1.1rem 1.35rem; text-align: left; font-size: 1.05rem; font-weight: 700; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+        .accordion-header:hover { background: var(--bg-card-hover); }
+        .accordion-header .icon { color: var(--accent); font-family: var(--font-mono); transition: transform 0.25s ease; }
+        .accordion.open .accordion-header .icon { transform: rotate(180deg); }
+        .accordion-body { display: none; padding: 1.35rem; border-top: 1px solid var(--border); color: var(--text-secondary); }
+        .accordion.open .accordion-body { display: block; }
+        .accordion-body ul { padding-left: 1.3rem; margin-bottom: 0.75rem; }
+        .accordion-body li { margin-bottom: 0.4rem; }
+        .code-inline { font-family: var(--font-mono); background: rgba(15, 23, 42, 0.9); color: var(--accent); padding: 0.12rem 0.4rem; border-radius: 5px; font-size: 0.86rem; }
+        .pros-cons-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; margin-top: 0.5rem; }
+        .pros-box, .cons-box { background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 1rem; }
+        .pros-box { border-left: 4px solid var(--emerald); }
+        .cons-box { border-left: 4px solid var(--rose); }
+        .pros-box h5 { color: var(--emerald); margin-bottom: 0.5rem; font-size: 0.95rem; }
+        .cons-box h5 { color: var(--rose); margin-bottom: 0.5rem; font-size: 0.95rem; }
+        .lab-grid { display: grid; grid-template-columns: 340px 1fr; gap: 1.25rem; align-items: start; }
+        @media (max-width: 920px) { .lab-grid { grid-template-columns: 1fr; } }
+        .control-panel, .canvas-panel { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; }
+        .control-panel h3, .canvas-panel h3 { font-size: 1.05rem; color: #fff; margin-bottom: 1rem; }
+        .form-group { margin-bottom: 0.9rem; }
+        .form-group label { display: block; font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 0.3rem; font-weight: 600; }
+        input[type="text"], select, textarea { width: 100%; background: var(--bg-main); border: 1px solid var(--border); color: var(--text-primary); padding: 0.55rem 0.75rem; border-radius: 8px; font-family: var(--font-mono); font-size: 0.85rem; }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+        .btn { background: var(--accent); color: #0b1120; border: none; padding: 0.55rem 1rem; border-radius: 8px; font-weight: 700; font-size: 0.85rem; cursor: pointer; }
+        .btn-secondary { background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border); }
+        .svg-box { background: #080d19; border: 1px solid var(--border); border-radius: 10px; overflow-x: auto; padding: 0.5rem; }
+        svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+        .code-container { margin-top: 1.25rem; background: #080d19; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+        .code-header { background: var(--bg-card); padding: 0.5rem 1rem; display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem; font-family: var(--font-mono); color: var(--text-secondary); border-bottom: 1px solid var(--border); }
+        pre { padding: 1rem; font-family: var(--font-mono); font-size: 0.83rem; color: #e2e8f0; overflow-x: auto; line-height: 1.5; }
+        .toggle-item { display: flex; justify-content: space-between; align-items: center; background: var(--bg-card); padding: 0.65rem 0.85rem; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 0.55rem; font-size: 0.88rem; }
+        .inspector-box { margin-top: 1rem; background: var(--bg-card); border-left: 4px solid var(--accent); padding: 0.9rem 1rem; border-radius: 8px; font-size: 0.86rem; }
+        .validation-banner { margin-top: 1rem; padding: 0.85rem 1rem; border-radius: 8px; font-weight: 600; font-size: 0.88rem; }
+        .valid-ok { background: var(--emerald-soft); color: var(--emerald); border: 1px solid rgba(52, 211, 153, 0.35); }
+        .example-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; }
+        .walkthrough-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-top: 1.25rem; }
+        .step-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 1rem; }
+        .step-card h4 { color: var(--accent); font-size: 0.95rem; margin-bottom: 0.35rem; }
+        .step-card p { font-size: 0.86rem; color: var(--text-secondary); }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="container">
+        <div class="course-tag">ICT 3107 Capstone Project · Java OOP Architecture</div>
+        <h1>SmartStudy Assistant (SSA) — UML Visualizer</h1>
+        <p>Interactive Class, Deployment & Runtime Object Modeling for your SmartStudy Assistant Codebase</p>
+        <nav class="main-nav">
+            <button class="main-tab-btn active" onclick="switchMainTab('class', this)">1. SSA Class Diagram</button>
+            <button class="main-tab-btn" onclick="switchMainTab('deployment', this)">2. SSA Deployment Diagram</button>
+            <button class="main-tab-btn" onclick="switchMainTab('object', this)">3. SSA Object Diagram</button>
+        </nav>
+    </div>
+</header>
+
+<main class="container">
+    <!-- ==================== TAB 1: CLASS DIAGRAM ==================== -->
+    <section id="tab-class" class="diagram-section active">
+        <div class="topic-card">
+            <h2>SmartStudy Assistant — UML Class Diagram</h2>
+            <p>Represents the object-oriented Java blueprint of SmartStudy Assistant, showing <span class="code-inline">StudyDashboard</span> aggregating <span class="code-inline">User</span>, <span class="code-inline">Task</span>, <span class="code-inline">StudyMaterial</span>, and <span class="code-inline">Quiz</span>.</p>
+            <div class="badges">
+                <div class="badge"><span>Total Classes:</span> 6 Java Classes</div>
+                <div class="badge"><span>Core Controller:</span> StudyDashboard</div>
+                <div class="badge"><span>Key Relationships:</span> Aggregation (◇) & Dependency (--&gt;)</div>
+            </div>
+        </div>
+
+        <div class="sub-tabs">
+            <button class="sub-tab-btn active" onclick="switchSubTab('class', 'theory', this)">📖 Project Architecture Theory</button>
+            <button class="sub-tab-btn" onclick="switchSubTab('class', 'lab', this)">📐 Interactive Class Lab</button>
+            <button class="sub-tab-btn" onclick="switchSubTab('class', 'example', this)">🌍 Full SSA Class Diagram</button>
+        </div>
+
+        <div id="class-theory" class="sub-panel active">
+            <div class="accordion open">
+                <button class="accordion-header" onclick="toggleAccordion(this)">
+                    <span>1. How Your Java Classes Map to UML</span>
+                    <span class="icon">▼</span>
+                </button>
+                <div class="accordion-body">
+                    <p>In <span class="code-inline">SmartStudyAssistant.java</span>, every field is encapsulated with <span class="code-inline">private (-)</span> visibility and exposed via <span class="code-inline">public (+)</span> getters and action methods:</p>
+                    <ul>
+                        <li><strong><span class="code-inline">User</span>:</strong> Holds <span class="code-inline">- userId: int</span> and <span class="code-inline">- name: String</span> with <span class="code-inline">+ getName(): String</span>.</li>
+                        <li><strong><span class="code-inline">Task</span>:</strong> Tracks assignments via <span class="code-inline">- taskId: int</span>, <span class="code-inline">- title: String</span>, <span class="code-inline">- dueDate: String</span>, and <span class="code-inline">- isCompleted: boolean</span>, mutated by <span class="code-inline">+ markComplete(): void</span>.</li>
+                        <li><strong><span class="code-inline">StudyMaterial</span>:</strong> Manages learning files (<span class="code-inline">- materialId: int</span>, <span class="code-inline">- title: String</span>, <span class="code-inline">- fileType: String</span>).</li>
+                        <li><strong><span class="code-inline">Quiz</span>:</strong> Domain module for self-assessment (<span class="code-inline">- quizId: int</span>, <span class="code-inline">- subject: String</span>, <span class="code-inline">- totalQuestions: int</span>).</li>
+                        <li><strong><span class="code-inline">StudyDashboard</span>:</strong> Central controller holding a single <span class="code-inline">User</span> reference and <span class="code-inline">List&lt;Task&gt;</span> / <span class="code-inline">List&lt;StudyMaterial&gt;</span> collections.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="accordion">
+                <button class="accordion-header" onclick="toggleAccordion(this)">
+                    <span>2. Relationships in SmartStudy Assistant</span>
+                    <span class="icon">▼</span>
+                </button>
+                <div class="accordion-body">
+                    <ul>
+                        <li><strong>Aggregation (<span class="code-inline">StudyDashboard ◇── Task</span>, <span class="code-inline">0..*</span>):</strong> <span class="code-inline">Task</span> and <span class="code-inline">StudyMaterial</span> objects are instantiated independently in <span class="code-inline">main()</span> and passed into <span class="code-inline">dashboard.addTask()</span> / <span class="code-inline">addMaterial()</span>.</li>
+                        <li><strong>Association (<span class="code-inline">StudyDashboard ── User</span>, <span class="code-inline">1</span>):</strong> Each dashboard instance is bound to 1 <span class="code-inline">User</span> via its constructor <span class="code-inline">StudyDashboard(User user)</span>.</li>
+                        <li><strong>Dependency (<span class="code-inline">SmartStudyAssistant ..&gt; StudyDashboard</span>):</strong> The driver class instantiates and coordinates <span class="code-inline">User</span>, <span class="code-inline">StudyDashboard</span>, <span class="code-inline">Task</span>, and <span class="code-inline">StudyMaterial</span> inside <span class="code-inline">main(String[] args)</span>.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="accordion">
+                <button class="accordion-header" onclick="toggleAccordion(this)">
+                    <span>3. Design Strengths & Future Extensibility</span>
+                    <span class="icon">▼</span>
+                </button>
+                <div class="accordion-body">
+                    <div class="pros-cons-grid">
+                        <div class="pros-box">
+                            <h5>✔ Architectural Strengths</h5>
+                            <ul>
+                                <li>Clean separation of concerns between domain entities (<span class="code-inline">Task</span>, <span class="code-inline">Quiz</span>) and controller (<span class="code-inline">StudyDashboard</span>).</li>
+                                <li>Strict encapsulation using <span class="code-inline">private</span> attributes prevents invalid external state mutation.</li>
+                            </ul>
+                        </div>
+                        <div class="cons-box">
+                            <h5>✖ Current Limitations</h5>
+                            <ul>
+                                <li><span class="code-inline">Quiz</span> is defined in the codebase but not yet wired into <span class="code-inline">StudyDashboard</span>.</li>
+                                <li>Data is stored in memory (<span class="code-inline">ArrayList</span>) with no file/database persistence layer yet.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="class-lab" class="sub-panel">
+            <div class="lab-grid">
+                <div class="control-panel">
+                    <h3>Modify SSA Classes</h3>
+                    <div class="form-group">
+                        <label>Select SSA Class</label>
+                        <select id="cls-slot-select" onchange="loadClassSlotToForm()">
+                            <option value="0">StudyDashboard (Controller)</option>
+                            <option value="1">Task (Domain Entity)</option>
+                            <option value="2">Quiz (Domain Entity)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Class Name</label>
+                        <input type="text" id="cls-name" value="StudyDashboard" oninput="updateClassFromForm()" />
+                    </div>
+                    <div class="form-group">
+                        <label>Attributes</label>
+                        <textarea id="cls-attrs" rows="3" oninput="updateClassFromForm()">- user: User
+- taskList: List<Task>
+- materialList: List<StudyMaterial></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Methods</label>
+                        <textarea id="cls-methods" rows="3" oninput="updateClassFromForm()">+ addTask(task: Task): void
++ addMaterial(m: StudyMaterial): void
++ showSummary(): void</textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Dashboard → Task Relationship</label>
+                        <select id="cls-rel-type" onchange="renderClassLab()">
+                            <option value="aggregation" selected>Aggregation (◇──)</option>
+                            <option value="composition">Composition (◆──)</option>
+                            <option value="association">Association (──)</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-secondary" onclick="resetClassPreset()">Reset Original SSA Code</button>
+                </div>
+
+                <div class="canvas-panel">
+                    <h3>Live SSA Class Diagram & Java Code Generator</h3>
+                    <div class="svg-box">
+                        <svg id="class-lab-svg" viewBox="0 0 760 400" width="760" height="400"></svg>
+                    </div>
+                    <div class="code-container">
+                        <div class="code-header">
+                            <span>Live Java Class Preview</span>
+                            <button class="btn btn-secondary" style="padding: 0.25rem 0.65rem; font-size: 0.75rem;" onclick="copyText('class-code-output', this)">Copy Code</button>
+                        </div>
+                        <pre id="class-code-output"></pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="class-example" class="sub-panel">
+            <div class="example-card">
+                <h3>Complete UML Class Diagram — SmartStudy Assistant (All 6 Classes)</h3>
+                <p style="color: var(--text-secondary); margin-bottom: 1rem;">Exact structural mapping of <span class="code-inline">SmartStudyAssistant.java</span> including attributes, visibility modifiers, method signatures, and multiplicities.</p>
+                <div class="svg-box">
+                    <svg viewBox="0 0 860 470" width="860" height="470">
+                        <defs>
+                            <marker id="ssa-agg" markerWidth="16" markerHeight="12" refX="1" refY="6" orient="auto">
+                                <polygon points="1,6 8,1 15,6 8,11" fill="#080d19" stroke="#38bdf8" stroke-width="2"/>
+                            </marker>
+                            <marker id="ssa-dep" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto">
+                                <polyline points="2,2 11,6 2,10" fill="none" stroke="#fbbf24" stroke-width="2"/>
+                            </marker>
+                        </defs>
+                        <g transform="translate(20, 30)">
+                            <rect width="235" height="82" rx="6" fill="#1e293b" stroke="#fbbf24" stroke-width="2"/>
+                            <line x1="0" y1="30" x2="235" y2="30" stroke="#334155" stroke-width="1.5"/>
+                            <line x1="0" y1="46" x2="235" y2="46" stroke="#334155" stroke-width="1.5"/>
+                            <text x="117" y="20" fill="#fbbf24" font-family="monospace" font-size="13" font-weight="bold" text-anchor="middle">SmartStudyAssistant</text>
+                            <text x="10" y="68" fill="#38bdf8" font-family="monospace" font-size="11" text-decoration="underline">+ main(args: String[]): void</text>
+                        </g>
+                        <g transform="translate(310, 15)">
+                            <rect width="275" height="145" rx="6" fill="#1e293b" stroke="#38bdf8" stroke-width="2.5"/>
+                            <line x1="0" y1="30" x2="275" y2="30" stroke="#334155" stroke-width="1.5"/>
+                            <line x1="0" y1="88" x2="275" y2="88" stroke="#334155" stroke-width="1.5"/>
+                            <text x="137" y="20" fill="#fff" font-family="monospace" font-size="13" font-weight="bold" text-anchor="middle">StudyDashboard</text>
+                            <text x="10" y="46" fill="#94a3b8" font-family="monospace" font-size="11">- user: User</text>
+                            <text x="10" y="62" fill="#94a3b8" font-family="monospace" font-size="11">- taskList: List&lt;Task&gt;</text>
+                            <text x="10" y="78" fill="#94a3b8" font-family="monospace" font-size="11">- materialList: List&lt;StudyMaterial&gt;</text>
+                            <text x="10" y="105" fill="#38bdf8" font-family="monospace" font-size="11">+ addTask(task: Task): void</text>
+                            <text x="10" y="121" fill="#38bdf8" font-family="monospace" font-size="11">+ addMaterial(m: StudyMaterial): void</text>
+                            <text x="10" y="137" fill="#38bdf8" font-family="monospace" font-size="11">+ showSummary(): void</text>
+                        </g>
+                        <g transform="translate(640, 30)">
+                            <rect width="200" height="95" rx="6" fill="#1e293b" stroke="#818cf8" stroke-width="2"/>
+                            <line x1="0" y1="30" x2="200" y2="30" stroke="#334155" stroke-width="1.5"/>
+                            <line x1="0" y1="68" x2="200" y2="68" stroke="#334155" stroke-width="1.5"/>
+                            <text x="100" y="20" fill="#fff" font-family="monospace" font-size="13" font-weight="bold" text-anchor="middle">User</text>
+                            <text x="10" y="46" fill="#94a3b8" font-family="monospace" font-size="11">- userId: int</text>
+                            <text x="10" y="61" fill="#94a3b8" font-family="monospace" font-size="11">- name: String</text>
+                            <text x="10" y="84" fill="#818cf8" font-family="monospace" font-size="11">+ getName(): String</text>
+                        </g>
+                        <g transform="translate(30, 265)">
+                            <rect width="235" height="145" rx="6" fill="#1e293b" stroke="#34d399" stroke-width="2"/>
+                            <line x1="0" y1="30" x2="235" y2="30" stroke="#334155" stroke-width="1.5"/>
+                            <line x1="0" y1="102" x2="235" y2="102" stroke="#334155" stroke-width="1.5"/>
+                            <text x="117" y="20" fill="#fff" font-family="monospace" font-size="13" font-weight="bold" text-anchor="middle">Task</text>
+                            <text x="10" y="46" fill="#94a3b8" font-family="monospace" font-size="11">- taskId: int</text>
+                            <text x="10" y="62" fill="#94a3b8" font-family="monospace" font-size="11">- title: String</text>
+                            <text x="10" y="78" fill="#94a3b8" font-family="monospace" font-size="11">- dueDate: String</text>
+                            <text x="10" y="94" fill="#94a3b8" font-family="monospace" font-size="11">- isCompleted: boolean</text>
+                            <text x="10" y="119" fill="#34d399" font-family="monospace" font-size="11">+ getTitle(): String</text>
+                            <text x="10" y="135" fill="#34d399" font-family="monospace" font-size="11">+ markComplete(): void</text>
+                        </g>
+                        <g transform="translate(320, 275)">
+                            <rect width="235" height="125" rx="6" fill="#1e293b" stroke="#34d399" stroke-width="2"/>
+                            <line x1="0" y1="30" x2="235" y2="30" stroke="#334155" stroke-width="1.5"/>
+                            <line x1="0" y1="88" x2="235" y2="88" stroke="#334155" stroke-width="1.5"/>
+                            <text x="117" y="20" fill="#fff" font-family="monospace" font-size="13" font-weight="bold" text-anchor="middle">StudyMaterial</text>
+                            <text x="10" y="46" fill="#94a3b8" font-family="monospace" font-size="11">- materialId: int</text>
+                            <text x="10" y="62" fill="#94a3b8" font-family="monospace" font-size="11">- title: String</text>
+                            <text x="10" y="78" fill="#94a3b8" font-family="monospace" font-size="11">- fileType: String</text>
+                            <text x="10" y="108" fill="#34d399" font-family="monospace" font-size="11">+ getTitle(): String</text>
+                        </g>
+                        <g transform="translate(610, 275)">
+                            <rect width="230" height="125" rx="6" fill="#1e293b" stroke="#64748b" stroke-width="2" stroke-dasharray="5,3"/>
+                            <line x1="0" y1="30" x2="230" y2="30" stroke="#334155" stroke-width="1.5"/>
+                            <line x1="0" y1="88" x2="230" y2="88" stroke="#334155" stroke-width="1.5"/>
+                            <text x="115" y="20" fill="#cbd5e1" font-family="monospace" font-size="13" font-weight="bold" text-anchor="middle">Quiz (Module)</text>
+                            <text x="10" y="46" fill="#94a3b8" font-family="monospace" font-size="11">- quizId: int</text>
+                            <text x="10" y="62" fill="#94a3b8" font-family="monospace" font-size="11">- subject: String</text>
+                            <text x="10" y="78" fill="#94a3b8" font-family="monospace" font-size="11">- totalQuestions: int</text>
+                            <text x="10" y="108" fill="#94a3b8" font-family="monospace" font-size="11">+ getSubject(): String</text>
+                        </g>
+                        <line x1="255" y1="70" x2="308" y2="70" stroke="#fbbf24" stroke-width="2" stroke-dasharray="5,4" marker-end="url(#ssa-dep)"/>
+                        <text x="282" y="60" fill="#fbbf24" font-family="monospace" font-size="10" text-anchor="middle">creates</text>
+                        <line x1="585" y1="75" x2="640" y2="75" stroke="#818cf8" stroke-width="2"/>
+                        <text x="593" y="66" fill="#fbbf24" font-family="monospace" font-size="11">1</text>
+                        <text x="626" y="66" fill="#fbbf24" font-family="monospace" font-size="11">1</text>
+                        <polyline points="370,160 370,210 147,210 147,265" fill="none" stroke="#38bdf8" stroke-width="2" marker-start="url(#ssa-agg)"/>
+                        <text x="156" y="255" fill="#fbbf24" font-family="monospace" font-size="11">0..*</text>
+                        <line x1="440" y1="160" x2="440" y2="275" stroke="#38bdf8" stroke-width="2" marker-start="url(#ssa-agg)"/>
+                        <text x="450" y="265" fill="#fbbf24" font-family="monospace" font-size="11">0..*</text>
+                    </svg>
+                </div>
+            </div>
+        </div>
+    </section>
+    <!-- ==================== TAB 2: DEPLOYMENT DIAGRAM ==================== -->
+    <section id="tab-deployment" class="diagram-section">
+        <div class="topic-card">
+            <h2>SmartStudy Assistant — UML Deployment Diagram</h2>
+            <p>Models how <span class="code-inline">SmartStudyAssistant.java</span> is compiled via <span class="code-inline">javac</span> into Java bytecode (<span class="code-inline">.class</span> artifacts) and executed inside the JVM runtime environment.</p>
+            <div class="badges">
+                <div class="badge"><span>Target Runtime:</span> Java Virtual Machine (JVM 8+)</div>
+                <div class="badge"><span>Compiled Artifacts:</span> 6 .class Bytecode Files</div>
+                <div class="badge"><span>Interface:</span> Standard CLI / Terminal I/O</div>
+            </div>
+        </div>
+
+        <div class="sub-tabs">
+            <button class="sub-tab-btn active" onclick="switchSubTab('deployment', 'theory', this)">📖 Deployment Theory</button>
+            <button class="sub-tab-btn" onclick="switchSubTab('deployment', 'lab', this)">📐 Interactive Runtime Lab</button>
+            <button class="sub-tab-btn" onclick="switchSubTab('deployment', 'example', this)">🌍 SSA JVM Topology</button>
+        </div>
+
+        <div id="deployment-theory" class="sub-panel active">
+            <div class="accordion open">
+                <button class="accordion-header" onclick="toggleAccordion(this)">
+                    <span>1. Compilation & Bytecode Artifacts in SSA</span>
+                    <span class="icon">▼</span>
+                </button>
+                <div class="accordion-body">
+                    <p>When you execute <span class="code-inline">javac SmartStudyAssistant.java</span>, the Java compiler generates 6 separate bytecode artifact files:</p>
+                    <ul>
+                        <li><span class="code-inline">SmartStudyAssistant.class</span> (Main entry point)</li>
+                        <li><span class="code-inline">StudyDashboard.class</span>, <span class="code-inline">User.class</span>, <span class="code-inline">Task.class</span>, <span class="code-inline">StudyMaterial.class</span>, and <span class="code-inline">Quiz.class</span>.</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="accordion">
+                <button class="accordion-header" onclick="toggleAccordion(this)">
+                    <span>2. Execution Environment & Hardware Nodes</span>
+                    <span class="icon">▼</span>
+                </button>
+                <div class="accordion-body">
+                    <ul>
+                        <li><strong><span class="code-inline">&laquo;device&raquo; Student Workstation</span>:</strong> Local host machine (Windows / Linux / macOS) running the CLI terminal.</li>
+                        <li><strong><span class="code-inline">&laquo;executionEnvironment&raquo; JVM (Java 8+)</span>:</strong> Loads the compiled <span class="code-inline">.class</span> artifacts and writes formatted summaries to <span class="code-inline">System.out</span>.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div id="deployment-lab" class="sub-panel">
+            <div class="lab-grid">
+                <div class="control-panel">
+                    <h3>SSA Deployment Topology</h3>
+                    <div class="toggle-item"><span>1. Student Workstation (Host OS)</span><input type="checkbox" checked disabled /></div>
+                    <div class="toggle-item"><span>2. JVM 8+ Runtime Engine</span><input type="checkbox" id="dep-jvm" checked onchange="renderDeploymentLab()" /></div>
+                    <div class="toggle-item"><span>3. Local File Storage (PDF/Notes)</span><input type="checkbox" id="dep-fs" checked onchange="renderDeploymentLab()" /></div>
+                    <div class="toggle-item"><span>4. Future SQLite/Cloud Sync Node</span><input type="checkbox" id="dep-db" onchange="renderDeploymentLab()" /></div>
+                    <div class="inspector-box" id="dep-inspector"><strong>Node Inspector:</strong> Click any 3D node box on the right to inspect its Java artifacts and runtime specs.</div>
+                </div>
+                <div class="canvas-panel">
+                    <h3>Live SSA Deployment Topology</h3>
+                    <div class="svg-box"><svg id="dep-lab-svg" viewBox="0 0 760 370" width="760" height="370"></svg></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="deployment-example" class="sub-panel">
+            <div class="example-card">
+                <h3>Deployment Architecture — SmartStudy Assistant CLI Execution</h3>
+                <div class="svg-box">
+                    <svg viewBox="0 0 800 350" width="800" height="350">
+                        <g transform="translate(40, 25)">
+                            <polygon points="0,15 15,0 515,0 500,15" fill="#334155" stroke="#38bdf8" stroke-width="2"/>
+                            <polygon points="500,15 515,0 515,295 500,310" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+                            <rect x="0" y="15" width="500" height="295" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+                            <text x="250" y="38" fill="#38bdf8" font-family="monospace" font-size="11" text-anchor="middle">&laquo;device&raquo;</text>
+                            <text x="250" y="56" fill="#fff" font-family="monospace" font-size="13" font-weight="bold" text-anchor="middle">Student Workstation (Windows / Linux)</text>
+                            <rect x="25" y="75" width="450" height="215" rx="6" fill="#0f172a" stroke="#818cf8" stroke-width="2"/>
+                            <text x="250" y="96" fill="#818cf8" font-family="monospace" font-size="11" text-anchor="middle">&laquo;executionEnvironment&raquo; Java Virtual Machine (JDK 8+)</text>
+                            <rect x="45" y="115" width="190" height="65" rx="4" fill="#1e293b" stroke="#34d399"/>
+                            <text x="140" y="136" fill="#94a3b8" font-family="monospace" font-size="10" text-anchor="middle">&laquo;artifact&raquo;</text>
+                            <text x="140" y="156" fill="#34d399" font-family="monospace" font-size="11" font-weight="bold" text-anchor="middle">SmartStudyAssistant.class</text>
+                            <rect x="260" y="115" width="195" height="65" rx="4" fill="#1e293b" stroke="#34d399"/>
+                            <text x="357" y="136" fill="#94a3b8" font-family="monospace" font-size="10" text-anchor="middle">&laquo;artifact&raquo;</text>
+                            <text x="357" y="156" fill="#34d399" font-family="monospace" font-size="11" font-weight="bold" text-anchor="middle">StudyDashboard.class</text>
+                            <rect x="45" y="198" width="410" height="72" rx="4" fill="#1e293b" stroke="#64748b"/>
+                            <text x="250" y="220" fill="#94a3b8" font-family="monospace" font-size="10" text-anchor="middle">&laquo;domain artifacts&raquo;</text>
+                            <text x="250" y="242" fill="#cbd5e1" font-family="monospace" font-size="11" text-anchor="middle">User.class · Task.class · StudyMaterial.class · Quiz.class</text>
+                        </g>
+                        <g transform="translate(600, 105)">
+                            <polygon points="0,12 12,0 172,0 160,12" fill="#334155" stroke="#fbbf24" stroke-width="1.5"/>
+                            <polygon points="160,12 172,0 172,140 160,152" fill="#0f172a" stroke="#fbbf24" stroke-width="1.5"/>
+                            <rect x="0" y="12" width="160" height="140" fill="#1e293b" stroke="#fbbf24" stroke-width="1.5"/>
+                            <text x="80" y="34" fill="#fbbf24" font-family="monospace" font-size="10" text-anchor="middle">&laquo;interface&raquo;</text>
+                            <text x="80" y="52" fill="#fff" font-family="monospace" font-size="12" font-weight="bold" text-anchor="middle">CLI Terminal</text>
+                            <text x="80" y="88" fill="#94a3b8" font-family="monospace" font-size="10" text-anchor="middle">System.out</text>
+                            <text x="80" y="106" fill="#34d399" font-family="monospace" font-size="10" text-anchor="middle">Dashboard Summary</text>
+                        </g>
+                        <line x1="555" y1="180" x2="600" y2="180" stroke="#fbbf24" stroke-width="2"/>
+                        <text x="577" y="170" fill="#fbbf24" font-family="monospace" font-size="10" text-anchor="middle">stdout</text>
+                    </svg>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== TAB 3: OBJECT DIAGRAM ==================== -->
+    <section id="tab-object" class="diagram-section">
+        <div class="topic-card">
+            <h2>SmartStudy Assistant — UML Object Diagram</h2>
+            <p>Captures the exact JVM heap memory snapshot during <span class="code-inline">SmartStudyAssistant.main()</span> execution for student <span class="code-inline">Samiul (ID: 101)</span>.</p>
+            <div class="badges">
+                <div class="badge"><span>Active Instances:</span> student, dashboard, task1, doc1</div>
+                <div class="badge"><span>Execution Point:</span> dashboard.showSummary()</div>
+                <div class="badge"><span>Notation:</span> Underlined objectName : ClassName</div>
+            </div>
+        </div>
+
+        <div class="sub-tabs">
+            <button class="sub-tab-btn active" onclick="switchSubTab('object', 'theory', this)">📖 Runtime Snapshot Theory</button>
+            <button class="sub-tab-btn" onclick="switchSubTab('object', 'lab', this)">📐 Interactive Heap Simulator</button>
+            <button class="sub-tab-btn" onclick="switchSubTab('object', 'example', this)">🌍 Exact main() Execution Snapshot</button>
+        </div>
+
+        <div id="object-theory" class="sub-panel active">
+            <div class="accordion open">
+                <button class="accordion-header" onclick="toggleAccordion(this)">
+                    <span>1. Tracing Objects Created in SmartStudyAssistant.main()</span>
+                    <span class="icon">▼</span>
+                </button>
+                <div class="accordion-body">
+                    <ul>
+                        <li><span class="code-inline"><u>student : User</u></span> with <span class="code-inline">userId = 101</span> and <span class="code-inline">name = "Samiul"</span>.</li>
+                        <li><span class="code-inline"><u>dashboard : StudyDashboard</u></span> linked to <span class="code-inline">student</span>.</li>
+                        <li><span class="code-inline"><u>task1 : Task</u></span> with <span class="code-inline">taskId = 1</span>, <span class="code-inline">dueDate = "2026-10-27"</span>, and <span class="code-inline">isCompleted = false</span>.</li>
+                        <li><span class="code-inline"><u>doc1 : StudyMaterial</u></span> with <span class="code-inline">materialId = 201</span>, <span class="code-inline">title = "Java OOP Lecture Notes"</span>, and <span class="code-inline">fileType = "PDF"</span>.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div id="object-lab" class="sub-panel">
+            <div class="lab-grid">
+                <div class="control-panel">
+                    <h3>Simulate SSA Runtime State</h3>
+                    <div class="form-group"><label>Student Name (student : User)</label><input type="text" id="obj-user-name" value="Samiul" oninput="renderObjectLab()" /></div>
+                    <div class="form-group"><label>Task Status (task1.markComplete())</label><select id="obj-task-done" onchange="renderObjectLab()"><option value="false" selected>false (Pending)</option><option value="true">true (Completed)</option></select></div>
+                    <div class="form-group"><label>StudyMaterial File Type (doc1)</label><select id="obj-doc-type" onchange="renderObjectLab()"><option value="PDF" selected>PDF</option><option value="PPTX">PPTX</option><option value="DOCX">DOCX</option></select></div>
+                    <div id="obj-console-preview" class="validation-banner valid-ok" style="font-family: monospace; font-size: 0.8rem;"></div>
+                </div>
+                <div class="canvas-panel">
+                    <h3>Live Runtime Object Snapshot</h3>
+                    <div class="svg-box"><svg id="obj-lab-svg" viewBox="0 0 760 360" width="760" height="360"></svg></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="object-example" class="sub-panel">
+            <div class="example-card">
+                <h3>Exact Runtime Snapshot at <span class="code-inline">dashboard.showSummary()</span></h3>
+                <div class="svg-box">
+                    <svg viewBox="0 0 840 350" width="840" height="350">
+                        <g transform="translate(25, 115)">
+                            <rect width="190" height="90" rx="6" fill="#1e293b" stroke="#818cf8" stroke-width="2"/>
+                            <line x1="0" y1="32" x2="190" y2="32" stroke="#334155" stroke-width="1.5"/>
+                            <text x="95" y="21" fill="#fff" font-family="monospace" font-size="12" font-weight="bold" text-decoration="underline" text-anchor="middle">student : User</text>
+                            <text x="12" y="54" fill="#94a3b8" font-family="monospace" font-size="11">userId = 101</text>
+                            <text x="12" y="74" fill="#34d399" font-family="monospace" font-size="11">name = "Samiul"</text>
+                        </g>
+                        <g transform="translate(275, 105)">
+                            <rect width="235" height="110" rx="6" fill="#1e293b" stroke="#38bdf8" stroke-width="2.5"/>
+                            <line x1="0" y1="32" x2="235" y2="32" stroke="#334155" stroke-width="1.5"/>
+                            <text x="117" y="21" fill="#fff" font-family="monospace" font-size="12" font-weight="bold" text-decoration="underline" text-anchor="middle">dashboard : StudyDashboard</text>
+                            <text x="12" y="54" fill="#94a3b8" font-family="monospace" font-size="11">user = student (101)</text>
+                            <text x="12" y="74" fill="#fbbf24" font-family="monospace" font-size="11">taskList.size() = 1</text>
+                            <text x="12" y="94" fill="#fbbf24" font-family="monospace" font-size="11">materialList.size() = 1</text>
+                        </g>
+                        <g transform="translate(565, 25)">
+                            <rect width="255" height="125" rx="6" fill="#1e293b" stroke="#34d399" stroke-width="2"/>
+                            <line x1="0" y1="32" x2="255" y2="32" stroke="#334155" stroke-width="1.5"/>
+                            <text x="127" y="21" fill="#fff" font-family="monospace" font-size="12" font-weight="bold" text-decoration="underline" text-anchor="middle">task1 : Task</text>
+                            <text x="12" y="52" fill="#94a3b8" font-family="monospace" font-size="11">taskId = 1</text>
+                            <text x="12" y="70" fill="#94a3b8" font-family="monospace" font-size="11">title = "ICT 3107 Proposal"</text>
+                            <text x="12" y="88" fill="#94a3b8" font-family="monospace" font-size="11">dueDate = "2026-10-27"</text>
+                            <text x="12" y="106" fill="#fb7185" font-family="monospace" font-size="11">isCompleted = false</text>
+                        </g>
+                        <g transform="translate(565, 195)">
+                            <rect width="255" height="110" rx="6" fill="#1e293b" stroke="#34d399" stroke-width="2"/>
+                            <line x1="0" y1="32" x2="255" y2="32" stroke="#334155" stroke-width="1.5"/>
+                            <text x="127" y="21" fill="#fff" font-family="monospace" font-size="12" font-weight="bold" text-decoration="underline" text-anchor="middle">doc1 : StudyMaterial</text>
+                            <text x="12" y="54" fill="#94a3b8" font-family="monospace" font-size="11">materialId = 201</text>
+                            <text x="12" y="74" fill="#94a3b8" font-family="monospace" font-size="11">title = "Java OOP Notes"</text>
+                            <text x="12" y="94" fill="#38bdf8" font-family="monospace" font-size="11">fileType = "PDF"</text>
+                        </g>
+                        <line x1="215" y1="160" x2="275" y2="160" stroke="#818cf8" stroke-width="2"/>
+                        <line x1="510" y1="135" x2="565" y2="90" stroke="#34d399" stroke-width="2"/>
+                        <line x1="510" y1="185" x2="565" y2="245" stroke="#34d399" stroke-width="2"/>
+                    </svg>
+                </div>
+            </div>
+        </div>
+    </section>
+
+</main>
+<script>
+    function switchMainTab(tabName, btn) {
+        document.querySelectorAll('.diagram-section').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('.main-tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById('tab-' + tabName).classList.add('active');
+        btn.classList.add('active');
+    }
+
+    function switchSubTab(section, subName, btn) {
+        const parent = document.getElementById('tab-' + section);
+        parent.querySelectorAll('.sub-panel').forEach(p => p.classList.remove('active'));
+        parent.querySelectorAll('.sub-tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(section + '-' + subName).classList.add('active');
+        btn.classList.add('active');
+    }
+
+    function toggleAccordion(headerBtn) {
+        headerBtn.parentElement.classList.toggle('open');
+    }
+
+    function copyText(elementId, btn) {
+        navigator.clipboard.writeText(document.getElementById(elementId).innerText);
+        const oldText = btn.innerText;
+        btn.innerText = 'Copied!';
+        setTimeout(() => btn.innerText = oldText, 1500);
+    }
+
+    let ssaClasses = [
+        { name: 'StudyDashboard', attrs: ['- user: User', '- taskList: List<Task>', '- materialList: List<StudyMaterial>'], methods: ['+ addTask(task: Task): void', '+ addMaterial(m: StudyMaterial): void', '+ showSummary(): void'] },
+        { name: 'Task', attrs: ['- taskId: int', '- title: String', '- dueDate: String', '- isCompleted: boolean'], methods: ['+ getTitle(): String', '+ markComplete(): void'] },
+        { name: 'Quiz', attrs: ['- quizId: int', '- subject: String', '- totalQuestions: int'], methods: ['+ getSubject(): String'] }
+    ];
+
+    function loadClassSlotToForm() {
+        const idx = parseInt(document.getElementById('cls-slot-select').value);
+        const cls = ssaClasses[idx];
+        document.getElementById('cls-name').value = cls.name;
+        document.getElementById('cls-attrs').value = cls.attrs.join('\n');
+        document.getElementById('cls-methods').value = cls.methods.join('\n');
+    }
+
+    function updateClassFromForm() {
+        const idx = parseInt(document.getElementById('cls-slot-select').value);
+        ssaClasses[idx].name = document.getElementById('cls-name').value || 'Class';
+        ssaClasses[idx].attrs = document.getElementById('cls-attrs').value.split('\n').filter(Boolean);
+        ssaClasses[idx].methods = document.getElementById('cls-methods').value.split('\n').filter(Boolean);
+        renderClassLab();
+    }
+
+    function resetClassPreset() {
+        ssaClasses = [
+            { name: 'StudyDashboard', attrs: ['- user: User', '- taskList: List<Task>', '- materialList: List<StudyMaterial>'], methods: ['+ addTask(task: Task): void', '+ addMaterial(m: StudyMaterial): void', '+ showSummary(): void'] },
+            { name: 'Task', attrs: ['- taskId: int', '- title: String', '- dueDate: String', '- isCompleted: boolean'], methods: ['+ getTitle(): String', '+ markComplete(): void'] },
+            { name: 'Quiz', attrs: ['- quizId: int', '- subject: String', '- totalQuestions: int'], methods: ['+ getSubject(): String'] }
+        ];
+        document.getElementById('cls-rel-type').value = 'aggregation';
+        loadClassSlotToForm();
+        renderClassLab();
+    }
+
+    function drawClassBoxSVG(cls, x, y, strokeColor) {
+        const width = 260;
+        const attrHeight = Math.max(26, cls.attrs.length * 17 + 12);
+        const methHeight = Math.max(26, cls.methods.length * 17 + 12);
+        const totalHeight = 30 + attrHeight + methHeight;
+        let attrsText = cls.attrs.map((a, i) => `<text x="10" y="${46 + i * 17}" fill="#94a3b8" font-family="monospace" font-size="11">${escapeHTML(a)}</text>`).join('');
+        let methsText = cls.methods.map((m, i) => `<text x="10" y="${46 + attrHeight + i * 17}" fill="#38bdf8" font-family="monospace" font-size="11">${escapeHTML(m)}</text>`).join('');
+        return `<g transform="translate(${x}, ${y})"><rect width="${width}" height="${totalHeight}" rx="6" fill="#1e293b" stroke="${strokeColor}" stroke-width="2"/><line x1="0" y1="30" x2="${width}" y2="30" stroke="#334155" stroke-width="1.5"/><line x1="0" y1="${30 + attrHeight}" x2="${width}" y2="${30 + attrHeight}" stroke="#334155" stroke-width="1.5"/><text x="${width / 2}" y="20" fill="#ffffff" font-family="monospace" font-size="13" font-weight="bold" text-anchor="middle">${escapeHTML(cls.name)}</text>${attrsText}${methsText}</g>`;
+    }
+
+    function renderClassLab() {
+        const svg = document.getElementById('class-lab-svg');
+        const relType = document.getElementById('cls-rel-type').value;
+        let markerAttr = relType === 'composition' ? 'marker-start="url(#lab-comp)"' : (relType === 'aggregation' ? 'marker-start="url(#lab-agg)"' : '');
+        svg.innerHTML = `<defs><marker id="lab-comp" markerWidth="16" markerHeight="12" refX="1" refY="6" orient="auto"><polygon points="1,6 8,1 15,6 8,11" fill="#38bdf8" stroke="#38bdf8" stroke-width="1.5"/></marker><marker id="lab-agg" markerWidth="16" markerHeight="12" refX="1" refY="6" orient="auto"><polygon points="1,6 8,1 15,6 8,11" fill="#080d19" stroke="#38bdf8" stroke-width="2"/></marker></defs><line x1="290" y1="90" x2="470" y2="90" stroke="#38bdf8" stroke-width="2" ${markerAttr}/><text x="380" y="78" fill="#fbbf24" font-family="monospace" font-size="11" text-anchor="middle">1  to  0..*</text><text x="380" y="106" fill="#94a3b8" font-family="monospace" font-size="10" text-anchor="middle">&laquo;${relType}&raquo;</text><line x1="160" y1="245" x2="160" y2="175" stroke="#818cf8" stroke-width="2" stroke-dasharray="4,4"/><text x="170" y="215" fill="#818cf8" font-family="monospace" font-size="11">can integrate (0..*)</text>${drawClassBoxSVG(ssaClasses[0], 30, 25, '#38bdf8')}${drawClassBoxSVG(ssaClasses[1], 470, 25, '#34d399')}${drawClassBoxSVG(ssaClasses[2], 30, 245, '#818cf8')}`;
+        const c1 = ssaClasses[0];
+        document.getElementById('class-code-output').innerText = `class ${c1.name} {\n${c1.attrs.map(a => '    ' + a.replace('-', 'private ').replace('+', 'public ') + ';').join('\n')}\n\n${c1.methods.map(m => '    ' + m.replace('+', 'public ').replace('-', 'private ') + ' { ... }').join('\n')}\n}`;
+    }
+
+    const depSpecs = {
+        os: { title: 'Student Workstation «device»', detail: 'Hosts SmartStudyAssistant.java source code & runs javac compiler.' },
+        jvm: { title: 'Java Virtual Machine (JVM 8+) «executionEnvironment»', detail: 'Executes SmartStudyAssistant.class, StudyDashboard.class, User.class, Task.class, StudyMaterial.class, and Quiz.class.' },
+        fs: { title: 'Local Document Repository «artifact»', detail: 'Stores referenced study files such as "Java OOP Lecture Notes" (PDF).' },
+        db: { title: 'Future Database Extension «device»', detail: 'Optional SQLite / MySQL persistence layer for saving tasks & quiz scores across sessions.' }
+    };
+
+    function inspectNode(key) {
+        const info = depSpecs[key];
+        document.getElementById('dep-inspector').innerHTML = `<strong style="color: var(--accent);">${info.title}</strong><br/><span style="color: var(--text-secondary);">${info.detail}</span>`;
+    }
+
+    function renderDeploymentLab() {
+        const hasJVM = document.getElementById('dep-jvm').checked;
+        const hasFS = document.getElementById('dep-fs').checked;
+        const hasDB = document.getElementById('dep-db').checked;
+        let html = `<g style="cursor:pointer" onclick="inspectNode('os')" transform="translate(25, 105)"><polygon points="0,12 12,0 162,0 150,12" fill="#334155" stroke="#38bdf8" stroke-width="1.5"/><polygon points="150,12 162,0 162,130 150,142" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/><rect x="0" y="12" width="150" height="130" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/><text x="75" y="34" fill="#38bdf8" font-family="monospace" font-size="10" text-anchor="middle">&laquo;device&raquo;</text><text x="75" y="52" fill="#fff" font-family="monospace" font-size="12" font-weight="bold" text-anchor="middle">Host Workstation</text><text x="75" y="88" fill="#cbd5e1" font-family="monospace" font-size="10" text-anchor="middle">javac Compiler</text></g>`;
+        if (hasJVM) html += `<line x1="175" y1="175" x2="235" y2="175" stroke="#94a3b8" stroke-width="2"/><text x="205" y="165" fill="#fbbf24" font-family="monospace" font-size="10" text-anchor="middle">bytecode</text><g style="cursor:pointer" onclick="inspectNode('jvm')" transform="translate(235, 95)"><polygon points="0,12 12,0 202,0 190,12" fill="#334155" stroke="#818cf8" stroke-width="1.5"/><polygon points="190,12 202,0 202,150 190,162" fill="#0f172a" stroke="#818cf8" stroke-width="1.5"/><rect x="0" y="12" width="190" height="150" fill="#1e293b" stroke="#818cf8" stroke-width="1.5"/><text x="95" y="34" fill="#818cf8" font-family="monospace" font-size="10" text-anchor="middle">&laquo;executionEnv&raquo;</text><text x="95" y="52" fill="#fff" font-family="monospace" font-size="12" font-weight="bold" text-anchor="middle">JVM 8+ Runtime</text><text x="95" y="88" fill="#34d399" font-family="monospace" font-size="10" text-anchor="middle">SmartStudyAssistant.class</text><text x="95" y="108" fill="#cbd5e1" font-family="monospace" font-size="10" text-anchor="middle">StudyDashboard.class</text></g>`;
+        if (hasFS) { const sx = hasJVM ? 425 : 175; html += `<line x1="${sx}" y1="145" x2="500" y2="105" stroke="#34d399" stroke-width="2"/><g style="cursor:pointer" onclick="inspectNode('fs')" transform="translate(500, 45)"><polygon points="0,10 10,0 180,0 170,10" fill="#334155" stroke="#34d399" stroke-width="1.5"/><polygon points="170,10 180,0 180,95 170,105" fill="#0f172a" stroke="#34d399" stroke-width="1.5"/><rect x="0" y="10" width="170" height="95" fill="#1e293b" stroke="#34d399" stroke-width="1.5"/><text x="85" y="32" fill="#34d399" font-family="monospace" font-size="10" text-anchor="middle">&laquo;fileSystem&raquo;</text><text x="85" y="50" fill="#fff" font-family="monospace" font-size="11" font-weight="bold" text-anchor="middle">Study Materials</text><text x="85" y="75" fill="#cbd5e1" font-family="monospace" font-size="10" text-anchor="middle">Lecture_Notes.pdf</text></g>`; }
+        if (hasDB) { const sx = hasJVM ? 425 : 175; html += `<line x1="${sx}" y1="205" x2="500" y2="245" stroke="#fbbf24" stroke-width="2" stroke-dasharray="4,4"/><g style="cursor:pointer" onclick="inspectNode('db')" transform="translate(500, 200)"><polygon points="0,10 10,0 180,0 170,10" fill="#334155" stroke="#fbbf24" stroke-width="1.5"/><polygon points="170,10 180,0 180,95 170,105" fill="#0f172a" stroke="#fbbf24" stroke-width="1.5"/><rect x="0" y="10" width="170" height="95" fill="#1e293b" stroke="#fbbf24" stroke-width="1.5"/><text x="85" y="32" fill="#fbbf24" font-family="monospace" font-size="10" text-anchor="middle">&laquo;database&raquo;</text><text x="85" y="50" fill="#fff" font-family="monospace" font-size="11" font-weight="bold" text-anchor="middle">SQLite / Cloud DB</text><text x="85" y="75" fill="#cbd5e1" font-family="monospace" font-size="10" text-anchor="middle">ssa_storage.db</text></g>`; }
+        document.getElementById('dep-lab-svg').innerHTML = html;
+    }
+
+    function renderObjectLab() {
+        const userName = document.getElementById('obj-user-name').value || 'Samiul';
+        const isCompleted = document.getElementById('obj-task-done').value;
+        const docType = document.getElementById('obj-doc-type').value;
+        const pendingCount = isCompleted === 'true' ? 0 : 1;
+        document.getElementById('obj-console-preview').innerHTML = `--- Welcome ${escapeHTML(userName)} to SmartStudy Dashboard ---<br/>Pending Tasks: ${pendingCount} (isCompleted=${isCompleted}) | Materials: 1 (${docType})`;
+        document.getElementById('obj-lab-svg').innerHTML = `<g transform="translate(20, 115)"><rect width="180" height="88" rx="6" fill="#1e293b" stroke="#818cf8" stroke-width="2"/><line x1="0" y1="30" x2="180" y2="30" stroke="#334155" stroke-width="1.5"/><text x="90" y="20" fill="#fff" font-family="monospace" font-size="12" font-weight="bold" text-decoration="underline" text-anchor="middle">student : User</text><text x="12" y="52" fill="#94a3b8" font-family="monospace" font-size="11">userId = 101</text><text x="12" y="72" fill="#34d399" font-family="monospace" font-size="11">name = "${escapeHTML(userName)}"</text></g><line x1="200" y1="160" x2="255" y2="160" stroke="#818cf8" stroke-width="2"/><g transform="translate(255, 105)"><rect width="225" height="108" rx="6" fill="#1e293b" stroke="#38bdf8" stroke-width="2.5"/><line x1="0" y1="30" x2="225" y2="30" stroke="#334155" stroke-width="1.5"/><text x="112" y="20" fill="#fff" font-family="monospace" font-size="12" font-weight="bold" text-decoration="underline" text-anchor="middle">dashboard : StudyDashboard</text><text x="12" y="52" fill="#94a3b8" font-family="monospace" font-size="11">user = student</text><text x="12" y="72" fill="#fbbf24" font-family="monospace" font-size="11">taskList = [task1]</text><text x="12" y="92" fill="#fbbf24" font-family="monospace" font-size="11">materialList = [doc1]</text></g><line x1="480" y1="135" x2="535" y2="90" stroke="#34d399" stroke-width="2"/><line x1="480" y1="185" x2="535" y2="235" stroke="#34d399" stroke-width="2"/><g transform="translate(535, 35)"><rect width="205" height="105" rx="6" fill="#1e293b" stroke="#34d399" stroke-width="2"/><line x1="0" y1="30" x2="205" y2="30" stroke="#334155" stroke-width="1.5"/><text x="102" y="20" fill="#fff" font-family="monospace" font-size="12" font-weight="bold" text-decoration="underline" text-anchor="middle">task1 : Task</text><text x="12" y="50" fill="#94a3b8" font-family="monospace" font-size="11">taskId = 1</text><text x="12" y="68" fill="#94a3b8" font-family="monospace" font-size="11">dueDate = "2026-10-27"</text><text x="12" y="88" fill="${isCompleted === 'true' ? '#34d399' : '#fb7185'}" font-family="monospace" font-size="11">isCompleted = ${isCompleted}</text></g><g transform="translate(535, 195)"><rect width="205" height="105" rx="6" fill="#1e293b" stroke="#34d399" stroke-width="2"/><line x1="0" y1="30" x2="205" y2="30" stroke="#334155" stroke-width="1.5"/><text x="102" y="20" fill="#fff" font-family="monospace" font-size="12" font-weight="bold" text-decoration="underline" text-anchor="middle">doc1 : StudyMaterial</text><text x="12" y="50" fill="#94a3b8" font-family="monospace" font-size="11">materialId = 201</text><text x="12" y="68" fill="#94a3b8" font-family="monospace" font-size="11">title = "Java OOP Notes"</text><text x="12" y="88" fill="#38bdf8" font-family="monospace" font-size="11">fileType = "${docType}"</text></g>`;
+    }
+
+    function escapeHTML(str) {
+        return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    window.onload = function() {
+        renderClassLab();
+        renderDeploymentLab();
+        renderObjectLab();
+    };
+</script>
+
+</body>
+</html>
