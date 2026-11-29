@@ -71,3 +71,20 @@ SmartStudy-Assistant/
 │   ├── style.css                  # Styling and responsive UI
 │   └── script.js                  # Interactive diagram & heap simulation logic
 └── README.md# CT-Software-Design-and-UML
+
+# SmartStudy Assistant (SSA) — UML Structural Visualizer 🎓
+
+An interactive web-based UML structural & runtime modeling visualizer built for the **ICT 3107 (Software Design & UML)** coursework to represent the Java OOP architecture of **SmartStudy Assistant**.
+
+## 🚀 Live Interactive Demo
+🔗 **[Open SmartStudy Assistant UML Visualizer](https://it24064-maker.github.io/CT-Software-Design-and-UML/)**
+
+## ✨ Key Modules & Features
+- **1. UML Class Diagram:** Visualizes all 6 Java classes (`SmartStudyAssistant`, `StudyDashboard`, `User`, `Task`, `StudyMaterial`, `Quiz`), visibility modifiers (`+`/`-`), attributes, methods, and aggregation (`◇──`) / dependency (`..>`) relationships.
+- **2. Interactive Class & Java Lab:** Supports live editing of class attributes/methods and generates corresponding Java class previews in real time.
+- **3. UML Deployment Diagram:** Models `javac` bytecode compilation (`.class` artifacts) and execution inside the JVM 8+ runtime environment.
+- **4. UML Object Diagram & Heap Simulator:** Traces runtime object instances (`student`, `dashboard`, `task1`, `doc1`) during `main()` execution.
+
+## 🛠️ Tech Stack
+- **Architecture Modeling:** Java (JDK 8+) OOP
+- **Frontend & Visualization:** HTML5, CSS3, Vanilla JavaScript, Inline SVG
