@@ -72,6 +72,8 @@ SmartStudy-Assistant/
 │   └── script.js                  # Interactive diagram & heap simulation logic
 └── README.md# CT-Software-Design-and-UML
 
+```
+
 # SmartStudy Assistant (SSA) — UML Structural Visualizer 🎓
 
 An interactive web-based UML structural & runtime modeling visualizer built for the **ICT 3107 (Software Design & UML)** coursework to represent the Java OOP architecture of **SmartStudy Assistant**.
