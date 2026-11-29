@@ -51,6 +51,11 @@ Explore the underlying software architecture and live memory state:
 
 ---
 
+
+
+<img width="1288" height="560" alt="AdobeExpressPhotos_75c2518a5f314aeabb56685c99f10d18_CopyEdited" src="https://github.com/user-attachments/assets/ccd50fa8-6811-4d98-82dc-a1f74ecf489c" />
+
+
 ## 📁 Project Structure
 
 ```text
